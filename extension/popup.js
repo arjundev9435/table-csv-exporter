@@ -1,0 +1,360 @@
+// Replace with your real Lemon Squeezy Product ID when you create your store product
+const EXPECTED_PRODUCT_ID = null;
+
+let detectedTables = [];
+let activeTabId = null;
+
+const el = {
+  statusSection: document.getElementById('statusSection'),
+  controlsSection: document.getElementById('controlsSection'),
+  previewSection: document.getElementById('previewSection'),
+  actionsSection: document.getElementById('actionsSection'),
+  tableSelect: document.getElementById('tableSelect'),
+  rescanBtn: document.getElementById('rescanBtn'),
+  hasHeaderCheckbox: document.getElementById('hasHeaderCheckbox'),
+  metaStats: document.getElementById('metaStats'),
+  previewTable: document.getElementById('previewTable'),
+  previewNote: document.getElementById('previewNote'),
+  downloadCsvBtn: document.getElementById('downloadCsvBtn'),
+  copyMarkdownBtn: document.getElementById('copyMarkdownBtn'),
+  copyJsonBtn: document.getElementById('copyJsonBtn'),
+  toast: document.getElementById('toast'),
+  proBadge: document.getElementById('proBadge'),
+  toggleLicenseBtn: document.getElementById('toggleLicenseBtn'),
+  licenseDrawer: document.getElementById('licenseDrawer'),
+  licenseKeyInput: document.getElementById('licenseKeyInput'),
+  activateKeyBtn: document.getElementById('activateKeyBtn'),
+  licenseStatus: document.getElementById('licenseStatus')
+};
+
+document.addEventListener('DOMContentLoaded', async () => {
+  await checkStoredLicense();
+  await scanActiveTab();
+});
+
+window.addEventListener('unload', () => {
+  if (activeTabId !== null) {
+    highlightTableOnPage(-1);
+  }
+});
+
+el.tableSelect.addEventListener('change', () => {
+  const idx = parseInt(el.tableSelect.value, 10);
+  renderPreview(idx);
+  highlightTableOnPage(idx);
+});
+
+el.hasHeaderCheckbox.addEventListener('change', () => {
+  const idx = parseInt(el.tableSelect.value, 10);
+  if (!Number.isNaN(idx)) renderPreview(idx);
+});
+
+el.rescanBtn.addEventListener('click', scanActiveTab);
+el.downloadCsvBtn.addEventListener('click', exportCsv);
+el.copyMarkdownBtn.addEventListener('click', copyMarkdown);
+el.copyJsonBtn.addEventListener('click', copyJson);
+
+el.toggleLicenseBtn.addEventListener('click', () => {
+  el.licenseDrawer.classList.toggle('hidden');
+});
+
+el.activateKeyBtn.addEventListener('click', async () => {
+  const key = el.licenseKeyInput.value.trim();
+  if (!key) {
+    setLicenseStatus('Please enter a license key.', false);
+    return;
+  }
+  await activateLemonSqueezyKey(key);
+});
+
+async function scanActiveTab() {
+  showStatus('Scanning page for tables and grids...');
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab || !tab.id) {
+      showStatus('No active tab found.');
+      return;
+    }
+    activeTabId = tab.id;
+
+    if (tab.url && (tab.url.startsWith('chrome://') || tab.url.startsWith('edge://') || tab.url.startsWith('about:'))) {
+      showStatus('Browser system pages cannot be scanned. Open any regular website.');
+      return;
+    }
+
+    const injectionResults = await chrome.scripting.executeScript({
+      target: { tabId: activeTabId },
+      files: ['detector.js']
+    });
+
+    detectedTables = injectionResults?.[0]?.result || [];
+    if (detectedTables.length === 0) {
+      showStatus('No tables or repeating grids detected on this page.');
+      return;
+    }
+
+    populateSelector();
+    el.statusSection.classList.add('hidden');
+    el.controlsSection.classList.remove('hidden');
+    el.previewSection.classList.remove('hidden');
+    el.actionsSection.classList.remove('hidden');
+
+    renderPreview(0);
+    highlightTableOnPage(0);
+  } catch (err) {
+    showStatus(`Could not scan this page: ${err.message}`);
+  }
+}
+
+function showStatus(msg) {
+  el.statusSection.textContent = msg;
+  el.statusSection.classList.remove('hidden');
+  el.controlsSection.classList.add('hidden');
+  el.previewSection.classList.add('hidden');
+  el.actionsSection.classList.add('hidden');
+}
+
+function populateSelector() {
+  el.tableSelect.innerHTML = '';
+  detectedTables.forEach((tbl, idx) => {
+    const option = document.createElement('option');
+    option.value = String(idx);
+    option.textContent = `#${idx + 1} — ${tbl.kind} (${tbl.rowCount} × ${tbl.colCount})`;
+    el.tableSelect.appendChild(option);
+  });
+}
+
+function getSelectedTable() {
+  const idx = parseInt(el.tableSelect.value, 10) || 0;
+  return detectedTables[idx];
+}
+
+function renderPreview(idx) {
+  const table = detectedTables[idx];
+  if (!table) return;
+
+  const hasHeader = el.hasHeaderCheckbox.checked;
+  const maxPreviewRows = 15;
+  const rowsToShow = table.rows.slice(0, maxPreviewRows);
+
+  el.metaStats.textContent = `${table.rowCount} rows × ${table.colCount} cols`;
+  el.previewTable.innerHTML = '';
+
+  rowsToShow.forEach((row, rIdx) => {
+    const tr = document.createElement('tr');
+    const isHeaderRow = hasHeader && rIdx === 0;
+    row.forEach((cell) => {
+      const cellEl = document.createElement(isHeaderRow ? 'th' : 'td');
+      cellEl.textContent = cell;
+      cellEl.title = cell;
+      tr.appendChild(cellEl);
+    });
+    el.previewTable.appendChild(tr);
+  });
+
+  if (table.rowCount > maxPreviewRows) {
+    el.previewNote.textContent = `Showing first ${maxPreviewRows} of ${table.rowCount} rows. Full table is included on export.`;
+    el.previewNote.classList.remove('hidden');
+  } else {
+    el.previewNote.classList.add('hidden');
+  }
+}
+
+function highlightTableOnPage(idx) {
+  if (activeTabId === null) return;
+  chrome.scripting
+    .executeScript({
+      target: { tabId: activeTabId },
+      func: (index) => {
+        if (typeof window.__gridClipHighlight === 'function') {
+          window.__gridClipHighlight(index);
+        }
+      },
+      args: [idx]
+    })
+    .catch(() => {});
+}
+
+function escapeCsvCell(value) {
+  const str = String(value ?? '');
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+function exportCsv() {
+  const table = getSelectedTable();
+  if (!table) return;
+
+  const csvLines = table.rows.map((row) => row.map(escapeCsvCell).join(','));
+  // Add UTF-8 BOM so Microsoft Excel renders non-ASCII characters cleanly
+  const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `gridclip-export-${Date.now()}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+
+  showToast('CSV downloaded!');
+}
+
+async function copyMarkdown() {
+  const table = getSelectedTable();
+  if (!table || table.rows.length === 0) return;
+
+  const hasHeader = el.hasHeaderCheckbox.checked;
+  const colCount = table.colCount;
+  const escapeMd = (v) => String(v ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
+
+  const lines = [];
+  if (hasHeader) {
+    lines.push(`| ${table.rows[0].map(escapeMd).join(' | ')} |`);
+    lines.push(`| ${Array(colCount).fill('---').join(' | ')} |`);
+    for (let i = 1; i < table.rows.length; i++) {
+      lines.push(`| ${table.rows[i].map(escapeMd).join(' | ')} |`);
+    }
+  } else {
+    const genericHeaders = Array.from({ length: colCount }, (_, i) => `Col ${i + 1}`);
+    lines.push(`| ${genericHeaders.join(' | ')} |`);
+    lines.push(`| ${Array(colCount).fill('---').join(' | ')} |`);
+    for (const row of table.rows) {
+      lines.push(`| ${row.map(escapeMd).join(' | ')} |`);
+    }
+  }
+
+  await navigator.clipboard.writeText(lines.join('\n'));
+  showToast('Markdown copied to clipboard!');
+}
+
+async function copyJson() {
+  const table = getSelectedTable();
+  if (!table || table.rows.length === 0) return;
+
+  const hasHeader = el.hasHeaderCheckbox.checked;
+  let output;
+
+  if (hasHeader && table.rows.length > 1) {
+    const headers = table.rows[0].map((h, i) => (h ? h : `column_${i + 1}`));
+    output = table.rows.slice(1).map((row) => {
+      const obj = {};
+      headers.forEach((h, i) => {
+        obj[h] = row[i] ?? '';
+      });
+      return obj;
+    });
+  } else {
+    output = table.rows;
+  }
+
+  await navigator.clipboard.writeText(JSON.stringify(output, null, 2));
+  showToast('JSON copied to clipboard!');
+}
+
+function showToast(msg) {
+  el.toast.textContent = msg;
+  el.toast.classList.remove('hidden');
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => {
+    el.toast.classList.add('hidden');
+  }, 2000);
+}
+
+// --- Lemon Squeezy Zero-Backend Licensing ---
+
+async function getInstanceId() {
+  const data = await chrome.storage.local.get(['instanceId']);
+  if (data.instanceId) return data.instanceId;
+  const newId = crypto.randomUUID();
+  await chrome.storage.local.set({ instanceId: newId });
+  return newId;
+}
+
+async function checkStoredLicense() {
+  const data = await chrome.storage.local.get(['isLicensed', 'licenseKey', 'instanceId', 'lastCheckedAt']);
+  if (data.isLicensed) {
+    setProUi(true);
+  }
+  if (!data.licenseKey || !data.instanceId) return;
+
+  // Re-validate every 24 hours
+  const oneDayMs = 24 * 60 * 60 * 1000;
+  if (data.lastCheckedAt && Date.now() - data.lastCheckedAt < oneDayMs) return;
+
+  try {
+    const res = await fetch('https://api.lemonsqueezy.com/v1/licenses/validate', {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/x-www-form-urlencoded'
+      },
+      body: new URLSearchParams({
+        license_key: data.licenseKey,
+        instance_id: data.instanceId
+      })
+    });
+    const result = await res.json();
+    const productMatches = !EXPECTED_PRODUCT_ID || result?.meta?.product_id === EXPECTED_PRODUCT_ID;
+    const active = Boolean(result.valid && result.license_key?.status === 'active' && productMatches);
+    await chrome.storage.local.set({ isLicensed: active, lastCheckedAt: Date.now() });
+    setProUi(active);
+  } catch {
+    // Keep existing cached state while offline
+  }
+}
+
+async function activateLemonSqueezyKey(licenseKey) {
+  setLicenseStatus('Activating...', true);
+  try {
+    const instanceId = await getInstanceId();
+    const res = await fetch('https://api.lemonsqueezy.com/v1/licenses/activate', {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/x-www-form-urlencoded'
+      },
+      body: new URLSearchParams({
+        license_key: licenseKey,
+        instance_name: `GridClip (${instanceId.slice(0, 6)})`
+      })
+    });
+    const result = await res.json();
+    const productMatches = !EXPECTED_PRODUCT_ID || result?.meta?.product_id === EXPECTED_PRODUCT_ID;
+
+    if (result.activated && productMatches) {
+      await chrome.storage.local.set({
+        isLicensed: true,
+        licenseKey,
+        instanceId,
+        lastCheckedAt: Date.now()
+      });
+      setProUi(true);
+      setLicenseStatus('Pro license activated!', true);
+    } else {
+      setLicenseStatus(result.error || 'Invalid license key.', false);
+    }
+  } catch {
+    setLicenseStatus('Network error while activating key.', false);
+  }
+}
+
+function setProUi(isPro) {
+  if (isPro) {
+    el.proBadge.textContent = 'Pro';
+    el.proBadge.classList.remove('badge-free');
+    el.proBadge.classList.add('badge-pro');
+    el.toggleLicenseBtn.textContent = 'Pro Active';
+  } else {
+    el.proBadge.textContent = 'Free';
+    el.proBadge.classList.add('badge-free');
+    el.proBadge.classList.remove('badge-pro');
+    el.toggleLicenseBtn.textContent = 'Activate Pro Key';
+  }
+}
+
+function setLicenseStatus(msg, ok) {
+  el.licenseStatus.textContent = msg;
+  el.licenseStatus.style.color = ok ? '#10b981' : '#ef4444';
+}

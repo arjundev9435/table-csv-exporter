@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GridClip — Table &amp; Grid Exporter</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <span class="logo">GC</span>
+        <div>
+          <h1>GridClip</h1>
+          <p class="subtitle">100% Local Table &amp; Grid Exporter</p>
+        </div>
+      </div>
+      <span id="proBadge" class="badge badge-free">Free</span>
+    </header>
+
+    <section id="statusSection" class="status-box hidden"></section>
+
+    <section id="controlsSection" class="controls hidden">
+      <div class="control-row">
+        <label for="tableSelect">Detected Table / Grid</label>
+        <div class="select-wrap">
+          <select id="tableSelect"></select>
+          <button id="rescanBtn" class="btn-icon" title="Rescan page" aria-label="Rescan page">&#x21bb;</button>
+        </div>
+      </div>
+
+      <div class="toggles">
+        <label class="checkbox-label">
+          <input type="checkbox" id="hasHeaderCheckbox" checked />
+          <span>First row is header</span>
+        </label>
+        <span id="metaStats" class="meta-stats"></span>
+      </div>
+    </section>
+
+    <section id="previewSection" class="preview-wrap hidden">
+      <div class="preview-scroll">
+        <table id="previewTable"></table>
+      </div>
+      <p id="previewNote" class="preview-note"></p>
+    </section>
+
+    <section id="actionsSection" class="actions hidden">
+      <button id="downloadCsvBtn" class="btn btn-primary">Download CSV</button>
+      <button id="copyMarkdownBtn" class="btn btn-secondary">Copy Markdown</button>
+      <button id="copyJsonBtn" class="btn btn-secondary">Copy JSON</button>
+    </section>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <footer class="footer">
+      <button id="toggleLicenseBtn" class="link-btn">Activate Pro Key</button>
+      <span class="dot">&bull;</span>
+      <a href="https://arjundev9435.github.io/table-csv-exporter/privacy.html" target="_blank" rel="noopener">Privacy</a>
+    </footer>
+
+    <section id="licenseDrawer" class="license-drawer hidden">
+      <p class="license-info">Unlock Pro features (batch export, multi-page capture). Enter your Lemon Squeezy license key:</p>
+      <div class="license-row">
+        <input id="licenseKeyInput" type="text" placeholder="XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX" />
+        <button id="activateKeyBtn" class="btn btn-primary btn-sm">Activate</button>
+      </div>
+      <p id="licenseStatus" class="license-status"></p>
+    </section>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
