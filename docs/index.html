@@ -3,21 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GridClip — Export Any Web Table or Div Grid to CSV, JSON &amp; Markdown</title>
-  <meta name="description" content="Export standard HTML tables, CSS Grid layouts, and repeating div lists to clean CSV, JSON, or Markdown in 1 click. 100% local and private." />
+  <title>GridClip — Export Any Web Table or Div Grid to CSV, Sheets &amp; Markdown</title>
+  <meta name="description" content="Export classic HTML tables, ARIA grids, and modern CSS Grid div lists to CSV, Google Sheets, JSON, or Markdown in 1 click. 100% local &amp; private." />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
   <header class="nav">
     <div class="container nav-inner">
-      <div class="brand">
-        <span class="logo">GC</span>
+      <a href="#" class="brand">
+        <span class="logo" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+            <path d="M3 9h18"></path>
+            <path d="M3 15h18"></path>
+            <path d="M9 3v18"></path>
+          </svg>
+        </span>
         <span class="brand-name">GridClip</span>
-      </div>
+      </a>
       <nav class="nav-links">
-        <a href="#features">Features</a>
-        <a href="#demo">Live Demo</a>
+        <a href="#comparison">Why GridClip</a>
+        <a href="#demo">Live Playground</a>
         <a href="#pricing">Pricing</a>
+        <a href="#faq">FAQ</a>
         <a href="privacy.html">Privacy</a>
       </nav>
     </div>
@@ -26,33 +36,80 @@
   <main>
     <section class="hero">
       <div class="container">
-        <span class="pill">100% Local Processing &bull; Zero Login Required</span>
-        <h1>Export any web table or <span>CSS Grid</span> in 1 click.</h1>
+        <div class="pill">
+          <span class="pulse-dot"></span>
+          Manifest V3 &bull; 100% Local Processing &bull; Zero Login
+        </div>
+        <h1>
+          Turn any web table or <span class="gradient-text">CSS Grid</span><br />
+          into clean data in 1 click.
+        </h1>
         <p class="hero-sub">
-          Old Table-to-CSV extensions break on modern React, Notion, and SaaS dashboards built with <code>&lt;div&gt;</code> grids. GridClip detects HTML tables, ARIA grids, and repeating lists cleanly—right inside your browser.
+          Legacy table scrapers fail on modern React, Notion, and SaaS dashboards built with <code>&lt;div&gt;</code> grids. GridClip detects HTML tables, ARIA grids, and repeating lists cleanly—and never sends your data to a server.
         </p>
         <div class="hero-actions">
-          <a href="#demo" class="btn btn-primary">Test Live Demo Tables</a>
-          <a href="#pricing" class="btn btn-secondary">See Free &amp; Pro Plans</a>
+          <a href="#demo" class="btn btn-primary btn-lg">Try Interactive Demo</a>
+          <a href="#pricing" class="btn btn-secondary btn-lg">Free vs Pro</a>
+        </div>
+
+        <div class="trust-strip">
+          <span>Works seamlessly on</span>
+          <div class="browser-pills">
+            <span>Google Chrome</span>
+            <span>Microsoft Edge</span>
+            <span>Brave</span>
+            <span>Arc</span>
+          </div>
         </div>
       </div>
     </section>
 
-    <section id="features" class="section">
+    <section id="comparison" class="section">
       <div class="container">
-        <h2>Why GridClip</h2>
-        <div class="grid-3">
+        <div class="section-head">
+          <span class="eyebrow">Built for the modern web</span>
+          <h2>Why older Table-to-CSV tools fail</h2>
+          <p class="section-sub">Most extensions only look for <code>&lt;table&gt;</code> tags. Modern web apps don't use them.</p>
+        </div>
+
+        <div class="grid-2 compare-grid">
+          <div class="card card-muted">
+            <div class="compare-badge bad">Legacy Scrapers</div>
+            <h3>Breaks on modern SaaS UI</h3>
+            <ul class="compare-list bad-list">
+              <li>Returns "0 tables found" on CSS Grid &amp; Flexbox lists</li>
+              <li>Shifts columns when cells use <code>colspan</code> or <code>rowspan</code></li>
+              <li>Requires account signup or uploads DOM to remote servers</li>
+              <li>Breaks CSV formatting with special characters in Excel</li>
+            </ul>
+          </div>
+          <div class="card card-highlight">
+            <div class="compare-badge good">GridClip</div>
+            <h3>Clean extraction everywhere</h3>
+            <ul class="compare-list good-list">
+              <li>Detects HTML <code>&lt;table&gt;</code>, ARIA <code>role="grid"</code>, and <code>&lt;div&gt;</code> grids</li>
+              <li>Resolves merged cells &amp; aligns every column cleanly</li>
+              <li>100% local in-browser processing—works behind login walls</li>
+              <li>Excel-safe UTF-8 CSV, Google Sheets TSV, Markdown &amp; JSON</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="grid-3 features-bento">
           <div class="card">
-            <h3>Works on Modern Div Grids</h3>
-            <p>Detects classic <code>&lt;table&gt;</code> tags, ARIA <code>role="grid"</code>, and modern CSS Grid / Flexbox repeating rows without breaking columns.</p>
+            <div class="icon-box">01</div>
+            <h3>1-Click Copy for Sheets</h3>
+            <p>Copy tab-separated rows directly to your clipboard and paste straight into Google Sheets or Microsoft Excel.</p>
           </div>
           <div class="card">
-            <h3>CSV, Markdown &amp; JSON</h3>
-            <p>Download Excel-ready UTF-8 CSV files or copy clean Markdown tables directly into Notion, GitHub, ChatGPT, or Claude.</p>
+            <div class="icon-box">02</div>
+            <h3>AI &amp; Docs Ready Markdown</h3>
+            <p>Export formatted GitHub-flavored Markdown tables ready for Notion, Obsidian, ChatGPT, or Claude.</p>
           </div>
           <div class="card">
-            <h3>100% Private &amp; Offline</h3>
-            <p>Your page data never leaves your browser. Zero tracking, zero forced signups, works behind logged-in company dashboards.</p>
+            <div class="icon-box">03</div>
+            <h3>Instant Row Filtering</h3>
+            <p>Search and filter rows inside the popup preview before exporting—grab only the exact records you need.</p>
           </div>
         </div>
       </div>
@@ -60,70 +117,108 @@
 
     <section id="demo" class="section section-alt">
       <div class="container">
-        <h2>Live Test Sandbox</h2>
-        <p class="section-sub">Load GridClip in Chrome or Edge and click the extension icon on this page to test both table formats below.</p>
-
-        <div class="demo-block">
-          <h3>1. Standard HTML Table (with Colspan)</h3>
-          <table class="demo-table">
-            <thead>
-              <tr>
-                <th>Product</th>
-                <th>Category</th>
-                <th>Monthly Users</th>
-                <th>Price</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>GridClip</td>
-                <td>Browser Extension</td>
-                <td>2,450</td>
-                <td>Free / $7 mo</td>
-              </tr>
-              <tr>
-                <td>SheetSync</td>
-                <td>Productivity</td>
-                <td>1,180</td>
-                <td>$9 / mo</td>
-              </tr>
-              <tr>
-                <td>DocClipper</td>
-                <td>Research</td>
-                <td>3,920</td>
-                <td>$12 / mo</td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="section-head">
+          <span class="eyebrow">Interactive Playground</span>
+          <h2>Test GridClip right on this page</h2>
+          <p class="section-sub">
+            Switch between a standard HTML table and a CSS Grid <code>&lt;div&gt;</code> layout. Click <strong>Simulate Extraction</strong> below—or click your installed GridClip extension icon!
+          </p>
         </div>
 
-        <div class="demo-block">
-          <h3>2. Modern CSS Grid <code>&lt;div&gt;</code> Table (No <code>&lt;table&gt;</code> tag)</h3>
-          <div class="div-grid" role="grid">
-            <div class="div-row div-header" role="row">
-              <div role="columnheader">Company</div>
-              <div role="columnheader">Plan</div>
-              <div role="columnheader">Status</div>
-              <div role="columnheader">MRR</div>
+        <div class="playground">
+          <div class="playground-bar">
+            <div class="tab-group" role="tablist">
+              <button class="tab-btn active" data-target="htmlTableDemo" type="button">HTML &lt;table&gt; (with Colspan)</button>
+              <button class="tab-btn" data-target="divGridDemo" type="button">CSS Grid &lt;div&gt; (No &lt;table&gt; tag)</button>
             </div>
-            <div class="div-row" role="row">
-              <div role="gridcell">Northstar Ops</div>
-              <div role="gridcell">Pro Annual</div>
-              <div role="gridcell">Active</div>
-              <div role="gridcell">$290</div>
+            <button id="runDemoBtn" class="btn btn-primary" type="button">Simulate GridClip Extract</button>
+          </div>
+
+          <div id="htmlTableDemo" class="demo-panel active">
+            <table class="demo-table" id="sampleHtmlTable">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Active Users</th>
+                  <th>Pricing</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>GridClip</td>
+                  <td>Browser Extension</td>
+                  <td>4,820</td>
+                  <td>Free / $7 mo</td>
+                </tr>
+                <tr>
+                  <td>SheetSync Pro</td>
+                  <td>Data Automation</td>
+                  <td>1,940</td>
+                  <td>$12 / mo</td>
+                </tr>
+                <tr>
+                  <td>DocMarkdown</td>
+                  <td>AI Research</td>
+                  <td>6,310</td>
+                  <td>$9 / mo</td>
+                </tr>
+                <tr>
+                  <td>FlowMetrics</td>
+                  <td>SaaS Analytics</td>
+                  <td>2,150</td>
+                  <td>$19 / mo</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div id="divGridDemo" class="demo-panel">
+            <div class="div-grid" id="sampleDivGrid" role="grid" aria-label="Customer Directory">
+              <div class="div-row div-header" role="row">
+                <div role="columnheader">Company</div>
+                <div role="columnheader">Plan</div>
+                <div role="columnheader">Status</div>
+                <div role="columnheader">MRR</div>
+              </div>
+              <div class="div-row" role="row">
+                <div role="gridcell">Northstar Ops</div>
+                <div role="gridcell">Pro Annual</div>
+                <div role="gridcell"><span class="status-tag ok">Active</span></div>
+                <div role="gridcell">$290</div>
+              </div>
+              <div class="div-row" role="row">
+                <div role="gridcell">Apex Recruiting</div>
+                <div role="gridcell">Pro Monthly</div>
+                <div role="gridcell"><span class="status-tag ok">Active</span></div>
+                <div role="gridcell">$140</div>
+              </div>
+              <div class="div-row" role="row">
+                <div role="gridcell">BrightCommerce</div>
+                <div role="gridcell">Starter</div>
+                <div role="gridcell"><span class="status-tag warn">Trial</span></div>
+                <div role="gridcell">$0</div>
+              </div>
+              <div class="div-row" role="row">
+                <div role="gridcell">Veloce Logistics</div>
+                <div role="gridcell">Team Annual</div>
+                <div role="gridcell"><span class="status-tag ok">Active</span></div>
+                <div role="gridcell">$580</div>
+              </div>
             </div>
-            <div class="div-row" role="row">
-              <div role="gridcell">Apex Recruiting</div>
-              <div role="gridcell">Pro Monthly</div>
-              <div role="gridcell">Active</div>
-              <div role="gridcell">$140</div>
+          </div>
+
+          <div id="demoOutputBox" class="demo-output hidden">
+            <div class="output-header">
+              <span id="demoOutputMeta" class="output-meta">Extracted 5 rows &times; 4 columns</span>
+              <div class="output-actions">
+                <button id="demoDownloadCsv" class="btn btn-primary btn-sm" type="button">Download CSV</button>
+                <button id="demoCopyMd" class="btn btn-secondary btn-sm" type="button">Copy Markdown</button>
+                <button id="demoCopyJson" class="btn btn-secondary btn-sm" type="button">Copy JSON</button>
+              </div>
             </div>
-            <div class="div-row" role="row">
-              <div role="gridcell">BrightCommerce</div>
-              <div role="gridcell">Team</div>
-              <div role="gridcell">Trial</div>
-              <div role="gridcell">$0</div>
-            </div>
+            <pre id="demoPreviewCode" class="output-code"></pre>
+            <p id="demoToast" class="demo-toast hidden"></p>
           </div>
         </div>
       </div>
@@ -131,29 +226,64 @@
 
     <section id="pricing" class="section">
       <div class="container">
-        <h2>Simple Pricing</h2>
-        <div class="grid-2">
+        <div class="section-head">
+          <span class="eyebrow">Transparent Pricing</span>
+          <h2>Start free. Upgrade only if you need power workflows.</h2>
+          <p class="section-sub">Core CSV, Google Sheets, Markdown, and JSON exports are free forever with no login wall.</p>
+        </div>
+
+        <div class="grid-2 pricing-grid">
           <div class="card pricing-card">
             <h3>Free</h3>
             <p class="price">$0 <span>forever</span></p>
+            <p class="price-desc">Everything needed for daily table &amp; list exports.</p>
             <ul>
               <li>Detect HTML tables, ARIA grids &amp; div lists</li>
-              <li>Unlimited single-table CSV downloads</li>
-              <li>1-click Copy as Markdown &amp; JSON</li>
-              <li>No account required</li>
+              <li>Live row search &amp; table highlight on page</li>
+              <li>Unlimited CSV downloads (Excel-safe UTF-8)</li>
+              <li>Unlimited Copy for Sheets, Markdown &amp; JSON</li>
+              <li>100% local processing, zero account required</li>
             </ul>
+            <a href="#demo" class="btn btn-secondary btn-block">Test Free Now</a>
           </div>
+
           <div class="card pricing-card featured">
+            <div class="popular-tag">Pro License</div>
             <h3>Pro</h3>
-            <p class="price">$7 <span>/ month (or $29/year)</span></p>
+            <p class="price">$7 <span>/ month or $29/year</span></p>
+            <p class="price-desc">Built for researchers, recruiters, and ops teams.</p>
             <ul>
               <li>Everything in Free</li>
-              <li>Multi-page &amp; infinite-scroll capture</li>
-              <li>Batch export all tables on a page</li>
+              <li>Multi-page &amp; pagination table capture</li>
+              <li>Batch export all page tables at once</li>
               <li>Saved column &amp; domain cleanup presets</li>
+              <li>Priority email support</li>
             </ul>
-            <a href="#" class="btn btn-primary btn-block" title="Replace # with your Lemon Squeezy checkout URL">Get Pro License Key</a>
+            <a href="#" class="btn btn-primary btn-block" title="Connect your Lemon Squeezy checkout URL here">Get Pro License Key</a>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="section section-alt">
+      <div class="container faq-wrap">
+        <div class="section-head">
+          <span class="eyebrow">FAQ</span>
+          <h2>Common questions</h2>
+        </div>
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>Does GridClip send my webpage data to any server?</summary>
+            <p>Never. GridClip runs 100% locally in your browser using Manifest V3. Your tables, dashboards, and exported files never leave your computer.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Does it work on logged-in dashboards and internal tools?</summary>
+            <p>Yes. Because extraction happens directly inside your active Chrome or Edge tab, it works seamlessly on admin panels, analytics tools, and private portals.</p>
+          </details>
+          <details class="faq-item">
+            <summary>How do Pro license keys work without creating an account?</summary>
+            <p>When you purchase a Pro key via Lemon Squeezy, you simply paste the key into the extension popup. No username, password, or OAuth login is required.</p>
+          </details>
         </div>
       </div>
     </section>
@@ -161,9 +291,18 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>&copy; 2026 GridClip</span>
-      <a href="privacy.html">Privacy Policy</a>
+      <div class="footer-brand">
+        <strong>GridClip</strong> &mdash; 100% local table &amp; grid exporter.
+      </div>
+      <div class="footer-links">
+        <a href="#demo">Live Demo</a>
+        <a href="#pricing">Pricing</a>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="mailto:arjundev9435@gmail.com">Support</a>
+      </div>
     </div>
   </footer>
+
+  <script src="app.js"></script>
 </body>
 </html>

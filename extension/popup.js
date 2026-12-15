@@ -1,4 +1,4 @@
-// Replace with your real Lemon Squeezy Product ID when you create your store product
+// Replace with your real Lemon Squeezy Product ID when you publish your Pro product
 const EXPECTED_PRODUCT_ID = null;
 
 let detectedTables = [];
@@ -6,16 +6,21 @@ let activeTabId = null;
 
 const el = {
   statusSection: document.getElementById('statusSection'),
+  statusTitle: document.getElementById('statusTitle'),
+  statusDesc: document.getElementById('statusDesc'),
   controlsSection: document.getElementById('controlsSection'),
   previewSection: document.getElementById('previewSection'),
   actionsSection: document.getElementById('actionsSection'),
   tableSelect: document.getElementById('tableSelect'),
+  kindBadge: document.getElementById('kindBadge'),
   rescanBtn: document.getElementById('rescanBtn'),
+  filterInput: document.getElementById('filterInput'),
   hasHeaderCheckbox: document.getElementById('hasHeaderCheckbox'),
   metaStats: document.getElementById('metaStats'),
   previewTable: document.getElementById('previewTable'),
   previewNote: document.getElementById('previewNote'),
   downloadCsvBtn: document.getElementById('downloadCsvBtn'),
+  copyTsvBtn: document.getElementById('copyTsvBtn'),
   copyMarkdownBtn: document.getElementById('copyMarkdownBtn'),
   copyJsonBtn: document.getElementById('copyJsonBtn'),
   toast: document.getElementById('toast'),
@@ -24,6 +29,7 @@ const el = {
   licenseDrawer: document.getElementById('licenseDrawer'),
   licenseKeyInput: document.getElementById('licenseKeyInput'),
   activateKeyBtn: document.getElementById('activateKeyBtn'),
+  deactivateKeyBtn: document.getElementById('deactivateKeyBtn'),
   licenseStatus: document.getElementById('licenseStatus')
 };
 
@@ -33,24 +39,22 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 window.addEventListener('unload', () => {
-  if (activeTabId !== null) {
-    highlightTableOnPage(-1);
-  }
+  if (activeTabId !== null) highlightTableOnPage(-1);
 });
 
 el.tableSelect.addEventListener('change', () => {
+  el.filterInput.value = '';
   const idx = parseInt(el.tableSelect.value, 10);
-  renderPreview(idx);
+  renderCurrentView();
   highlightTableOnPage(idx);
 });
 
-el.hasHeaderCheckbox.addEventListener('change', () => {
-  const idx = parseInt(el.tableSelect.value, 10);
-  if (!Number.isNaN(idx)) renderPreview(idx);
-});
-
+el.hasHeaderCheckbox.addEventListener('change', renderCurrentView);
+el.filterInput.addEventListener('input', renderCurrentView);
 el.rescanBtn.addEventListener('click', scanActiveTab);
+
 el.downloadCsvBtn.addEventListener('click', exportCsv);
+el.copyTsvBtn.addEventListener('click', copyTsvForSheets);
 el.copyMarkdownBtn.addEventListener('click', copyMarkdown);
 el.copyJsonBtn.addEventListener('click', copyJson);
 
@@ -67,18 +71,25 @@ el.activateKeyBtn.addEventListener('click', async () => {
   await activateLemonSqueezyKey(key);
 });
 
+el.deactivateKeyBtn.addEventListener('click', async () => {
+  await chrome.storage.local.remove(['isLicensed', 'licenseKey', 'lastCheckedAt']);
+  el.licenseKeyInput.value = '';
+  setProUi(false);
+  setLicenseStatus('License removed from this browser.', true);
+});
+
 async function scanActiveTab() {
-  showStatus('Scanning page for tables and grids...');
+  showStatus('Scanning page...', 'Looking for HTML tables, ARIA grids, and repeating lists.');
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab || !tab.id) {
-      showStatus('No active tab found.');
+      showStatus('No active tab', 'Switch to a webpage tab and try again.');
       return;
     }
     activeTabId = tab.id;
 
     if (tab.url && (tab.url.startsWith('chrome://') || tab.url.startsWith('edge://') || tab.url.startsWith('about:'))) {
-      showStatus('Browser system pages cannot be scanned. Open any regular website.');
+      showStatus('System page', 'Open any regular website to export tables or grids.');
       return;
     }
 
@@ -89,7 +100,7 @@ async function scanActiveTab() {
 
     detectedTables = injectionResults?.[0]?.result || [];
     if (detectedTables.length === 0) {
-      showStatus('No tables or repeating grids detected on this page.');
+      showStatus('No tables found', 'Scroll to load dynamic content, then click Rescan.');
       return;
     }
 
@@ -99,15 +110,16 @@ async function scanActiveTab() {
     el.previewSection.classList.remove('hidden');
     el.actionsSection.classList.remove('hidden');
 
-    renderPreview(0);
+    renderCurrentView();
     highlightTableOnPage(0);
   } catch (err) {
-    showStatus(`Could not scan this page: ${err.message}`);
+    showStatus('Cannot scan page', err.message);
   }
 }
 
-function showStatus(msg) {
-  el.statusSection.textContent = msg;
+function showStatus(title, desc) {
+  el.statusTitle.textContent = title;
+  el.statusDesc.textContent = desc;
   el.statusSection.classList.remove('hidden');
   el.controlsSection.classList.add('hidden');
   el.previewSection.classList.add('hidden');
@@ -119,7 +131,7 @@ function populateSelector() {
   detectedTables.forEach((tbl, idx) => {
     const option = document.createElement('option');
     option.value = String(idx);
-    option.textContent = `#${idx + 1} — ${tbl.kind} (${tbl.rowCount} × ${tbl.colCount})`;
+    option.textContent = `#${idx + 1} ${tbl.label} (${tbl.rowCount}×${tbl.colCount})`;
     el.tableSelect.appendChild(option);
   });
 }
@@ -129,15 +141,38 @@ function getSelectedTable() {
   return detectedTables[idx];
 }
 
-function renderPreview(idx) {
-  const table = detectedTables[idx];
-  if (!table) return;
+function getFilteredRows() {
+  const table = getSelectedTable();
+  if (!table) return [];
+
+  const query = el.filterInput.value.trim().toLowerCase();
+  if (!query) return table.rows;
 
   const hasHeader = el.hasHeaderCheckbox.checked;
-  const maxPreviewRows = 15;
-  const rowsToShow = table.rows.slice(0, maxPreviewRows);
+  if (hasHeader && table.rows.length > 0) {
+    const header = table.rows[0];
+    const matching = table.rows.slice(1).filter((row) =>
+      row.some((cell) => cell.toLowerCase().includes(query))
+    );
+    return [header, ...matching];
+  }
 
-  el.metaStats.textContent = `${table.rowCount} rows × ${table.colCount} cols`;
+  return table.rows.filter((row) =>
+    row.some((cell) => cell.toLowerCase().includes(query))
+  );
+}
+
+function renderCurrentView() {
+  const table = getSelectedTable();
+  if (!table) return;
+
+  el.kindBadge.textContent = table.kind;
+  const rows = getFilteredRows();
+  const hasHeader = el.hasHeaderCheckbox.checked;
+  const maxPreviewRows = 15;
+  const rowsToShow = rows.slice(0, maxPreviewRows);
+
+  el.metaStats.textContent = `${rows.length} rows × ${table.colCount} cols`;
   el.previewTable.innerHTML = '';
 
   rowsToShow.forEach((row, rIdx) => {
@@ -152,8 +187,8 @@ function renderPreview(idx) {
     el.previewTable.appendChild(tr);
   });
 
-  if (table.rowCount > maxPreviewRows) {
-    el.previewNote.textContent = `Showing first ${maxPreviewRows} of ${table.rowCount} rows. Full table is included on export.`;
+  if (rows.length > maxPreviewRows) {
+    el.previewNote.textContent = `Showing ${maxPreviewRows} of ${rows.length} rows. Full dataset exports.`;
     el.previewNote.classList.remove('hidden');
   } else {
     el.previewNote.classList.add('hidden');
@@ -184,11 +219,10 @@ function escapeCsvCell(value) {
 }
 
 function exportCsv() {
-  const table = getSelectedTable();
-  if (!table) return;
+  const rows = getFilteredRows();
+  if (rows.length === 0) return;
 
-  const csvLines = table.rows.map((row) => row.map(escapeCsvCell).join(','));
-  // Add UTF-8 BOM so Microsoft Excel renders non-ASCII characters cleanly
+  const csvLines = rows.map((row) => row.map(escapeCsvCell).join(','));
   const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
 
@@ -198,12 +232,23 @@ function exportCsv() {
   a.click();
   URL.revokeObjectURL(url);
 
-  showToast('CSV downloaded!');
+  showToast(`Downloaded ${rows.length} rows as CSV`);
+}
+
+async function copyTsvForSheets() {
+  const rows = getFilteredRows();
+  if (rows.length === 0) return;
+
+  const cleanTsvCell = (v) => String(v ?? '').replace(/[\t\r\n]+/g, ' ');
+  const tsv = rows.map((row) => row.map(cleanTsvCell).join('\t')).join('\n');
+  await navigator.clipboard.writeText(tsv);
+  showToast('Copied! Paste directly into Sheets or Excel');
 }
 
 async function copyMarkdown() {
   const table = getSelectedTable();
-  if (!table || table.rows.length === 0) return;
+  const rows = getFilteredRows();
+  if (!table || rows.length === 0) return;
 
   const hasHeader = el.hasHeaderCheckbox.checked;
   const colCount = table.colCount;
@@ -211,34 +256,34 @@ async function copyMarkdown() {
 
   const lines = [];
   if (hasHeader) {
-    lines.push(`| ${table.rows[0].map(escapeMd).join(' | ')} |`);
+    lines.push(`| ${rows[0].map(escapeMd).join(' | ')} |`);
     lines.push(`| ${Array(colCount).fill('---').join(' | ')} |`);
-    for (let i = 1; i < table.rows.length; i++) {
-      lines.push(`| ${table.rows[i].map(escapeMd).join(' | ')} |`);
+    for (let i = 1; i < rows.length; i++) {
+      lines.push(`| ${rows[i].map(escapeMd).join(' | ')} |`);
     }
   } else {
     const genericHeaders = Array.from({ length: colCount }, (_, i) => `Col ${i + 1}`);
     lines.push(`| ${genericHeaders.join(' | ')} |`);
     lines.push(`| ${Array(colCount).fill('---').join(' | ')} |`);
-    for (const row of table.rows) {
+    for (const row of rows) {
       lines.push(`| ${row.map(escapeMd).join(' | ')} |`);
     }
   }
 
   await navigator.clipboard.writeText(lines.join('\n'));
-  showToast('Markdown copied to clipboard!');
+  showToast('Markdown table copied!');
 }
 
 async function copyJson() {
-  const table = getSelectedTable();
-  if (!table || table.rows.length === 0) return;
+  const rows = getFilteredRows();
+  if (rows.length === 0) return;
 
   const hasHeader = el.hasHeaderCheckbox.checked;
   let output;
 
-  if (hasHeader && table.rows.length > 1) {
-    const headers = table.rows[0].map((h, i) => (h ? h : `column_${i + 1}`));
-    output = table.rows.slice(1).map((row) => {
+  if (hasHeader && rows.length > 1) {
+    const headers = rows[0].map((h, i) => (h ? h : `column_${i + 1}`));
+    output = rows.slice(1).map((row) => {
       const obj = {};
       headers.forEach((h, i) => {
         obj[h] = row[i] ?? '';
@@ -246,7 +291,7 @@ async function copyJson() {
       return obj;
     });
   } else {
-    output = table.rows;
+    output = rows;
   }
 
   await navigator.clipboard.writeText(JSON.stringify(output, null, 2));
@@ -259,7 +304,7 @@ function showToast(msg) {
   clearTimeout(showToast._timer);
   showToast._timer = setTimeout(() => {
     el.toast.classList.add('hidden');
-  }, 2000);
+  }, 2200);
 }
 
 // --- Lemon Squeezy Zero-Backend Licensing ---
@@ -276,10 +321,10 @@ async function checkStoredLicense() {
   const data = await chrome.storage.local.get(['isLicensed', 'licenseKey', 'instanceId', 'lastCheckedAt']);
   if (data.isLicensed) {
     setProUi(true);
+    if (data.licenseKey) el.licenseKeyInput.value = data.licenseKey;
   }
   if (!data.licenseKey || !data.instanceId) return;
 
-  // Re-validate every 24 hours
   const oneDayMs = 24 * 60 * 60 * 1000;
   if (data.lastCheckedAt && Date.now() - data.lastCheckedAt < oneDayMs) return;
 
@@ -301,7 +346,7 @@ async function checkStoredLicense() {
     await chrome.storage.local.set({ isLicensed: active, lastCheckedAt: Date.now() });
     setProUi(active);
   } catch {
-    // Keep existing cached state while offline
+    // Preserve cached state offline
   }
 }
 
@@ -346,11 +391,13 @@ function setProUi(isPro) {
     el.proBadge.classList.remove('badge-free');
     el.proBadge.classList.add('badge-pro');
     el.toggleLicenseBtn.textContent = 'Pro Active';
+    el.deactivateKeyBtn.classList.remove('hidden');
   } else {
     el.proBadge.textContent = 'Free';
     el.proBadge.classList.add('badge-free');
     el.proBadge.classList.remove('badge-pro');
-    el.toggleLicenseBtn.textContent = 'Activate Pro Key';
+    el.toggleLicenseBtn.textContent = 'Pro License';
+    el.deactivateKeyBtn.classList.add('hidden');
   }
 }
 

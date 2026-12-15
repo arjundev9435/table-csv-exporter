@@ -17,20 +17,19 @@
   }
 
   function cleanText(raw) {
-    return (raw || '').replace(/\s+/g, ' ').trim();
+    return (raw || '').replace(/\u00A0/g, ' ').replace(/\s+/g, ' ').trim();
   }
 
   /**
    * Parses an HTML <table> into a normalized 2D array, resolving colspan and rowspan.
    */
   function extractHtmlTable(tableEl) {
-    const trs = Array.from(tableEl.querySelectorAll('tr')).filter((tr) => {
-      // Only include rows belonging directly to this table (avoid nested table rows)
-      return tr.closest('table') === tableEl && isVisible(tr);
-    });
+    const trs = Array.from(tableEl.querySelectorAll('tr')).filter(
+      (tr) => tr.closest('table') === tableEl && isVisible(tr)
+    );
 
     const grid = [];
-    const spanMap = new Map(); // "r:c" -> value
+    const spanMap = new Map();
 
     trs.forEach((tr, rowIdx) => {
       if (!grid[rowIdx]) grid[rowIdx] = [];
@@ -54,7 +53,7 @@
           for (let c = 0; c < colspan; c++) {
             const targetR = rowIdx + r;
             const targetC = colIdx + c;
-            const val = r === 0 && c === 0 ? text : (r > 0 ? text : '');
+            const val = r === 0 && c === 0 ? text : r > 0 ? text : '';
             if (r === 0) {
               grid[targetR][targetC] = val;
             } else {
@@ -94,16 +93,12 @@
     return normalizeGrid(parsed);
   }
 
-  /**
-   * Extracts leaf-like text cells from a non-table repeating row element.
-   */
   function extractCellsFromDivRow(rowEl) {
     const direct = Array.from(rowEl.children).filter(isVisible);
     if (direct.length >= 2) {
       return direct.map((child) => cleanText(child.innerText || child.textContent));
     }
 
-    // Fallback: look one level deeper if wrapped inside a single container
     if (direct.length === 1) {
       const nested = Array.from(direct[0].children).filter(isVisible);
       if (nested.length >= 2) {
@@ -129,7 +124,6 @@
       const children = Array.from(container.children).filter(isVisible);
       if (children.length < 3 || children.length > 2000) continue;
 
-      // Group children by tagName to ensure repeating row structure
       const firstTag = children[0].tagName;
       const sameTagCount = children.filter((c) => c.tagName === firstTag).length;
       if (sameTagCount / children.length < 0.8) continue;
@@ -137,7 +131,6 @@
       const rows = children.map(extractCellsFromDivRow).filter((r) => r.length >= 2);
       if (rows.length < 3) continue;
 
-      // Check column count consistency across rows
       const colCounts = rows.map((r) => r.length);
       const modeCols = mostFrequent(colCounts);
       if (modeCols < 2 || modeCols > 25) continue;
@@ -145,13 +138,12 @@
       const consistentRows = rows.filter((r) => Math.abs(r.length - modeCols) <= 1);
       if (consistentRows.length / rows.length < 0.75) continue;
 
-      // Require non-empty meaningful text
       const nonEmptyRows = consistentRows.filter((r) => r.filter(Boolean).length >= 2);
       if (nonEmptyRows.length < 3) continue;
 
       const normalized = normalizeGrid(nonEmptyRows);
       if (normalized.length >= 3 && normalized[0].length >= 2) {
-        results.push({ el: container, kind: 'Div Grid / List', rows: normalized });
+        results.push({ el: container, kind: 'Div Grid', rows: normalized });
         capturedElements.push(container);
       }
     }
@@ -185,6 +177,15 @@
     });
   }
 
+  function deriveLabel(el, rows, idx) {
+    const ariaLabel = el.getAttribute('aria-label');
+    if (ariaLabel) return cleanText(ariaLabel).slice(0, 36);
+    const caption = el.querySelector('caption');
+    if (caption) return cleanText(caption.innerText).slice(0, 36);
+    const firstCols = rows[0]?.filter(Boolean).slice(0, 3).join(', ');
+    return firstCols ? firstCols.slice(0, 36) : `Dataset ${idx + 1}`;
+  }
+
   function clearHighlights() {
     document.querySelectorAll(`[${HIGHLIGHT_ATTR}]`).forEach((el) => {
       el.style.outline = el.getAttribute('data-gridclip-prev-outline') || '';
@@ -202,7 +203,7 @@
     el.setAttribute('data-gridclip-prev-outline', el.style.outline || '');
     el.setAttribute('data-gridclip-prev-offset', el.style.outlineOffset || '');
     el.style.outline = '3px solid #6366f1';
-    el.style.outlineOffset = '2px';
+    el.style.outlineOffset = '3px';
     el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
@@ -210,17 +211,15 @@
     const detected = [];
     const capturedElements = [];
 
-    // 1. Standard HTML <table>
     for (const table of document.querySelectorAll('table')) {
       if (!isVisible(table)) continue;
       const rows = extractHtmlTable(table);
-      if (rows.length >= 2 && rows[0].length >= 1) {
+      if (rows.length >= 2 && rows[0].length >= 2) {
         detected.push({ el: table, kind: 'HTML Table', rows });
         capturedElements.push(table);
       }
     }
 
-    // 2. ARIA [role="table"] and [role="grid"]
     for (const gridEl of document.querySelectorAll('[role="table"], [role="grid"]')) {
       if (!isVisible(gridEl)) continue;
       if (capturedElements.some((cap) => cap.contains(gridEl) || gridEl.contains(cap))) continue;
@@ -231,10 +230,11 @@
       }
     }
 
-    // 3. Modern CSS Grid / Flexbox / div repeating rows
     detected.push(...detectDivGrids(capturedElements));
 
-    // Store element references on window for hover/selection highlighting
+    // Rank larger, richer datasets first
+    detected.sort((a, b) => b.rows.length * b.rows[0].length - a.rows.length * a.rows[0].length);
+
     window.__gridClipElements = detected.map((d) => d.el);
     window.__gridClipHighlight = (index) => {
       if (index === null || index === undefined || index < 0) {
@@ -247,6 +247,7 @@
     return detected.map((item, idx) => ({
       index: idx,
       kind: item.kind,
+      label: deriveLabel(item.el, item.rows, idx),
       rowCount: item.rows.length,
       colCount: item.rows[0]?.length || 0,
       rows: item.rows
