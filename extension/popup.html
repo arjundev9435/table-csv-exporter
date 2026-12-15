@@ -96,6 +96,25 @@
       </button>
     </section>
 
+    <section id="proToolsSection" class="pro-tools hidden">
+      <div class="pro-tools-head">
+        <span class="pro-tools-title">Pro Workflows</span>
+        <span id="collectedCount" class="collected-count">0 collected rows</span>
+      </div>
+      <div class="pro-tools-row">
+        <button id="appendPageBtn" class="btn btn-secondary btn-sm">
+          + Collect Page <span class="mini-pro">PRO</span>
+        </button>
+        <button id="exportCollectedBtn" class="btn btn-secondary btn-sm hidden">
+          Export Collected
+        </button>
+        <button id="clearCollectedBtn" class="link-btn hidden">Clear</button>
+        <button id="batchExportBtn" class="btn btn-secondary btn-sm">
+          Export All Tables <span class="mini-pro">PRO</span>
+        </button>
+      </div>
+    </section>
+
     <div id="toast" class="toast hidden"></div>
 
     <footer class="footer">
@@ -107,7 +126,10 @@
     </footer>
 
     <section id="licenseDrawer" class="license-drawer hidden">
-      <p class="license-info">Enter your Lemon Squeezy Pro key to unlock upcoming batch &amp; multi-page features.</p>
+      <p class="license-info">
+        Unlock Multi-Page Collector &amp; Export All Tables.
+        <a id="buyProLink" href="https://arjundev9435.github.io/table-csv-exporter/#pricing" target="_blank" rel="noopener">Get a Pro Key</a>
+      </p>
       <div class="license-row">
         <input id="licenseKeyInput" type="text" placeholder="XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX" />
         <button id="activateKeyBtn" class="btn btn-primary btn-sm">Activate</button>

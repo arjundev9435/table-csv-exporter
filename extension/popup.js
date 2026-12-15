@@ -3,6 +3,8 @@ const EXPECTED_PRODUCT_ID = null;
 
 let detectedTables = [];
 let activeTabId = null;
+let isProActive = false;
+let collectedRows = [];
 
 const el = {
   statusSection: document.getElementById('statusSection'),
@@ -11,6 +13,7 @@ const el = {
   controlsSection: document.getElementById('controlsSection'),
   previewSection: document.getElementById('previewSection'),
   actionsSection: document.getElementById('actionsSection'),
+  proToolsSection: document.getElementById('proToolsSection'),
   tableSelect: document.getElementById('tableSelect'),
   kindBadge: document.getElementById('kindBadge'),
   rescanBtn: document.getElementById('rescanBtn'),
@@ -23,6 +26,11 @@ const el = {
   copyTsvBtn: document.getElementById('copyTsvBtn'),
   copyMarkdownBtn: document.getElementById('copyMarkdownBtn'),
   copyJsonBtn: document.getElementById('copyJsonBtn'),
+  appendPageBtn: document.getElementById('appendPageBtn'),
+  exportCollectedBtn: document.getElementById('exportCollectedBtn'),
+  clearCollectedBtn: document.getElementById('clearCollectedBtn'),
+  collectedCount: document.getElementById('collectedCount'),
+  batchExportBtn: document.getElementById('batchExportBtn'),
   toast: document.getElementById('toast'),
   proBadge: document.getElementById('proBadge'),
   toggleLicenseBtn: document.getElementById('toggleLicenseBtn'),
@@ -35,6 +43,7 @@ const el = {
 
 document.addEventListener('DOMContentLoaded', async () => {
   await checkStoredLicense();
+  await loadCollectedRows();
   await scanActiveTab();
 });
 
@@ -53,10 +62,15 @@ el.hasHeaderCheckbox.addEventListener('change', renderCurrentView);
 el.filterInput.addEventListener('input', renderCurrentView);
 el.rescanBtn.addEventListener('click', scanActiveTab);
 
-el.downloadCsvBtn.addEventListener('click', exportCsv);
+el.downloadCsvBtn.addEventListener('click', () => exportCsvRows(getFilteredRows(), `gridclip-export-${Date.now()}.csv`));
 el.copyTsvBtn.addEventListener('click', copyTsvForSheets);
 el.copyMarkdownBtn.addEventListener('click', copyMarkdown);
 el.copyJsonBtn.addEventListener('click', copyJson);
+
+el.appendPageBtn.addEventListener('click', handleAppendPage);
+el.exportCollectedBtn.addEventListener('click', () => exportCsvRows(collectedRows, `gridclip-multipage-${Date.now()}.csv`));
+el.clearCollectedBtn.addEventListener('click', clearCollectedRows);
+el.batchExportBtn.addEventListener('click', handleBatchExportAll);
 
 el.toggleLicenseBtn.addEventListener('click', () => {
   el.licenseDrawer.classList.toggle('hidden');
@@ -109,6 +123,7 @@ async function scanActiveTab() {
     el.controlsSection.classList.remove('hidden');
     el.previewSection.classList.remove('hidden');
     el.actionsSection.classList.remove('hidden');
+    el.proToolsSection.classList.remove('hidden');
 
     renderCurrentView();
     highlightTableOnPage(0);
@@ -124,6 +139,7 @@ function showStatus(title, desc) {
   el.controlsSection.classList.add('hidden');
   el.previewSection.classList.add('hidden');
   el.actionsSection.classList.add('hidden');
+  el.proToolsSection.classList.add('hidden');
 }
 
 function populateSelector() {
@@ -218,17 +234,15 @@ function escapeCsvCell(value) {
   return str;
 }
 
-function exportCsv() {
-  const rows = getFilteredRows();
-  if (rows.length === 0) return;
-
+function exportCsvRows(rows, filename) {
+  if (!rows || rows.length === 0) return;
   const csvLines = rows.map((row) => row.map(escapeCsvCell).join(','));
   const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
 
   const a = document.createElement('a');
   a.href = url;
-  a.download = `gridclip-export-${Date.now()}.csv`;
+  a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
 
@@ -296,6 +310,66 @@ async function copyJson() {
 
   await navigator.clipboard.writeText(JSON.stringify(output, null, 2));
   showToast('JSON copied to clipboard!');
+}
+
+// --- Pro Features: Multi-Page Collector & Batch Export ---
+
+function requirePro() {
+  if (isProActive) return true;
+  el.licenseDrawer.classList.remove('hidden');
+  setLicenseStatus('Pro feature — activate your license key to unlock.', false);
+  return false;
+}
+
+async function loadCollectedRows() {
+  const data = await chrome.storage.local.get(['collectedRows']);
+  collectedRows = Array.isArray(data.collectedRows) ? data.collectedRows : [];
+  updateCollectedUi();
+}
+
+function updateCollectedUi() {
+  el.collectedCount.textContent = `${collectedRows.length} collected rows`;
+  if (collectedRows.length > 0) {
+    el.exportCollectedBtn.classList.remove('hidden');
+    el.clearCollectedBtn.classList.remove('hidden');
+  } else {
+    el.exportCollectedBtn.classList.add('hidden');
+    el.clearCollectedBtn.classList.add('hidden');
+  }
+}
+
+async function handleAppendPage() {
+  if (!requirePro()) return;
+  const rows = getFilteredRows();
+  if (rows.length === 0) return;
+
+  const hasHeader = el.hasHeaderCheckbox.checked;
+  const rowsToAdd = collectedRows.length > 0 && hasHeader && rows.length > 1 ? rows.slice(1) : rows;
+  collectedRows = [...collectedRows, ...rowsToAdd];
+  await chrome.storage.local.set({ collectedRows });
+  updateCollectedUi();
+  showToast(`Added ${rowsToAdd.length} rows (${collectedRows.length} total)`);
+}
+
+async function clearCollectedRows() {
+  collectedRows = [];
+  await chrome.storage.local.remove(['collectedRows']);
+  updateCollectedUi();
+  showToast('Cleared collected rows');
+}
+
+function handleBatchExportAll() {
+  if (!requirePro()) return;
+  if (detectedTables.length === 0) return;
+
+  const combined = [];
+  detectedTables.forEach((tbl, i) => {
+    combined.push([`--- Table #${i + 1}: ${tbl.label} (${tbl.kind}) ---`]);
+    combined.push(...tbl.rows);
+    combined.push([]);
+  });
+
+  exportCsvRows(combined, `gridclip-all-tables-${Date.now()}.csv`);
 }
 
 function showToast(msg) {
@@ -386,7 +460,12 @@ async function activateLemonSqueezyKey(licenseKey) {
 }
 
 function setProUi(isPro) {
-  if (isPro) {
+  isProActive = Boolean(isPro);
+  document.querySelectorAll('.mini-pro').forEach((badge) => {
+    badge.classList.toggle('hidden', isProActive);
+  });
+
+  if (isProActive) {
     el.proBadge.textContent = 'Pro';
     el.proBadge.classList.remove('badge-free');
     el.proBadge.classList.add('badge-pro');
