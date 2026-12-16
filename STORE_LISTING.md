@@ -51,6 +51,8 @@ All scanning and exporting happen locally in your browser. Zero tracking, zero a
   `Used to inject the local DOM table-detection script on demand when the user opens the extension popup.`
 - **`storage` justification:**
   `Used locally on the user's device to store their optional Pro license activation state and multi-page collected rows.`
+- **`host_permissions` (`https://api.gumroad.com/*`) justification:**
+  `Used solely to verify a user's optional Pro license key against Gumroad's license verification API.`
 - **Remote Code:** `No, I am not using remote code.`
 
 ---
@@ -69,9 +71,6 @@ All scanning and exporting happen locally in your browser. Zero tracking, zero a
 
 ---
 
-## 4. Connect Lemon Squeezy (Free Until You Make a Sale)
-1. Create a free store at https://www.lemonsqueezy.com/
-2. Create a product called **GridClip Pro** ($7/month or $29/year) and enable **Generate license keys**.
-3. Copy your Product ID into `EXPECTED_PRODUCT_ID` in `extension/popup.js`.
-4. Copy your Checkout URL into `docs/index.html` (the "Get Pro License Key" button) and `extension/popup.html` (`#buyProLink`).
-5. Push your update to GitHub and re-zip `extension/` for the store.
+## 4. Gumroad License Setup (Already Wired!)
+- Your Gumroad Product ID (`HQsCxpaaJdd3Jx4LZcWg8w==`) is already configured in `extension/popup.js`.
+- Once you publish your Gumroad product, copy your Gumroad Share URL into `docs/index.html` and `extension/popup.html` (`#buyProLink`).

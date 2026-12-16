@@ -8,6 +8,9 @@
     "scripting",
     "storage"
   ],
+  "host_permissions": [
+    "https://api.gumroad.com/*"
+  ],
   "action": {
     "default_popup": "popup.html",
     "default_title": "GridClip — Export Table or Grid",

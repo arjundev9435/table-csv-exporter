@@ -1,5 +1,5 @@
-// Replace with your real Lemon Squeezy Product ID when you publish your Pro product
-const EXPECTED_PRODUCT_ID = null;
+// Gumroad Product ID for GridClip Pro
+const GUMROAD_PRODUCT_ID = 'HQsCxpaaJdd3Jx4LZcWg8w==';
 
 let detectedTables = [];
 let activeTabId = null;
@@ -82,7 +82,7 @@ el.activateKeyBtn.addEventListener('click', async () => {
     setLicenseStatus('Please enter a license key.', false);
     return;
   }
-  await activateLemonSqueezyKey(key);
+  await activateGumroadKey(key);
 });
 
 el.deactivateKeyBtn.addEventListener('click', async () => {
@@ -381,42 +381,45 @@ function showToast(msg) {
   }, 2200);
 }
 
-// --- Lemon Squeezy Zero-Backend Licensing ---
+// --- Gumroad Zero-Backend Licensing ---
 
-async function getInstanceId() {
-  const data = await chrome.storage.local.get(['instanceId']);
-  if (data.instanceId) return data.instanceId;
-  const newId = crypto.randomUUID();
-  await chrome.storage.local.set({ instanceId: newId });
-  return newId;
+async function verifyGumroadLicense(licenseKey, incrementUses) {
+  const res = await fetch('https://api.gumroad.com/v2/licenses/verify', {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/x-www-form-urlencoded'
+    },
+    body: new URLSearchParams({
+      product_id: GUMROAD_PRODUCT_ID,
+      license_key: licenseKey,
+      increment_uses_count: incrementUses ? 'true' : 'false'
+    })
+  });
+  return res.json();
+}
+
+function isPurchaseValid(result) {
+  if (!result || !result.success) return false;
+  const purchase = result.purchase || {};
+  if (purchase.refunded || purchase.disputed || purchase.chargebacked) return false;
+  return true;
 }
 
 async function checkStoredLicense() {
-  const data = await chrome.storage.local.get(['isLicensed', 'licenseKey', 'instanceId', 'lastCheckedAt']);
+  const data = await chrome.storage.local.get(['isLicensed', 'licenseKey', 'lastCheckedAt']);
   if (data.isLicensed) {
     setProUi(true);
     if (data.licenseKey) el.licenseKeyInput.value = data.licenseKey;
   }
-  if (!data.licenseKey || !data.instanceId) return;
+  if (!data.licenseKey) return;
 
   const oneDayMs = 24 * 60 * 60 * 1000;
   if (data.lastCheckedAt && Date.now() - data.lastCheckedAt < oneDayMs) return;
 
   try {
-    const res = await fetch('https://api.lemonsqueezy.com/v1/licenses/validate', {
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/x-www-form-urlencoded'
-      },
-      body: new URLSearchParams({
-        license_key: data.licenseKey,
-        instance_id: data.instanceId
-      })
-    });
-    const result = await res.json();
-    const productMatches = !EXPECTED_PRODUCT_ID || result?.meta?.product_id === EXPECTED_PRODUCT_ID;
-    const active = Boolean(result.valid && result.license_key?.status === 'active' && productMatches);
+    const result = await verifyGumroadLicense(data.licenseKey, false);
+    const active = isPurchaseValid(result);
     await chrome.storage.local.set({ isLicensed: active, lastCheckedAt: Date.now() });
     setProUi(active);
   } catch {
@@ -424,35 +427,20 @@ async function checkStoredLicense() {
   }
 }
 
-async function activateLemonSqueezyKey(licenseKey) {
+async function activateGumroadKey(licenseKey) {
   setLicenseStatus('Activating...', true);
   try {
-    const instanceId = await getInstanceId();
-    const res = await fetch('https://api.lemonsqueezy.com/v1/licenses/activate', {
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/x-www-form-urlencoded'
-      },
-      body: new URLSearchParams({
-        license_key: licenseKey,
-        instance_name: `GridClip (${instanceId.slice(0, 6)})`
-      })
-    });
-    const result = await res.json();
-    const productMatches = !EXPECTED_PRODUCT_ID || result?.meta?.product_id === EXPECTED_PRODUCT_ID;
-
-    if (result.activated && productMatches) {
+    const result = await verifyGumroadLicense(licenseKey, true);
+    if (isPurchaseValid(result)) {
       await chrome.storage.local.set({
         isLicensed: true,
         licenseKey,
-        instanceId,
         lastCheckedAt: Date.now()
       });
       setProUi(true);
       setLicenseStatus('Pro license activated!', true);
     } else {
-      setLicenseStatus(result.error || 'Invalid license key.', false);
+      setLicenseStatus(result.message || 'Invalid or refunded license key.', false);
     }
   } catch {
     setLicenseStatus('Network error while activating key.', false);

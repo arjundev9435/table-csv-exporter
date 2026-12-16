@@ -13,9 +13,8 @@ A zero-server Chrome & Edge extension (Manifest V3) that detects **HTML `<table>
 4. Open `docs/index.html` (or your GitHub Pages site) and click the **GridClip** icon to test exporting both the HTML table and the CSS Grid `<div>` table.
 
 ## Monetization Setup ($0 Upfront)
-1. Create a free store on **Lemon Squeezy** and create a product with **License Keys** enabled.
-2. Copy your Product ID into `EXPECTED_PRODUCT_ID` inside `extension/popup.js`.
-3. Add your Lemon Squeezy checkout URL to the **Get Pro License Key** button in `docs/index.html`.
+1. Gumroad License API (`https://api.gumroad.com/v2/licenses/verify`) is pre-configured in `extension/popup.js` with Product ID `HQsCxpaaJdd3Jx4LZcWg8w==`.
+2. Add your Gumroad checkout URL to the **Get Pro License Key** button in `docs/index.html` and `extension/popup.html`.
 
 ## Publish
 - **GitHub Pages (Free):** Repo Settings -> Pages -> Deploy from branch `main` -> `/docs` folder.
