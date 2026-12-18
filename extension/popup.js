@@ -1,9 +1,5 @@
-// Gumroad Product ID for GridClip Pro
-const GUMROAD_PRODUCT_ID = 'HQsCxpaaJdd3Jx4LZcWg8w==';
-
 let detectedTables = [];
 let activeTabId = null;
-let isProActive = false;
 let collectedRows = [];
 
 const el = {
@@ -31,18 +27,10 @@ const el = {
   clearCollectedBtn: document.getElementById('clearCollectedBtn'),
   collectedCount: document.getElementById('collectedCount'),
   batchExportBtn: document.getElementById('batchExportBtn'),
-  toast: document.getElementById('toast'),
-  proBadge: document.getElementById('proBadge'),
-  toggleLicenseBtn: document.getElementById('toggleLicenseBtn'),
-  licenseDrawer: document.getElementById('licenseDrawer'),
-  licenseKeyInput: document.getElementById('licenseKeyInput'),
-  activateKeyBtn: document.getElementById('activateKeyBtn'),
-  deactivateKeyBtn: document.getElementById('deactivateKeyBtn'),
-  licenseStatus: document.getElementById('licenseStatus')
+  toast: document.getElementById('toast')
 };
 
 document.addEventListener('DOMContentLoaded', async () => {
-  await checkStoredLicense();
   await loadCollectedRows();
   await scanActiveTab();
 });
@@ -71,26 +59,6 @@ el.appendPageBtn.addEventListener('click', handleAppendPage);
 el.exportCollectedBtn.addEventListener('click', () => exportCsvRows(collectedRows, `gridclip-multipage-${Date.now()}.csv`));
 el.clearCollectedBtn.addEventListener('click', clearCollectedRows);
 el.batchExportBtn.addEventListener('click', handleBatchExportAll);
-
-el.toggleLicenseBtn.addEventListener('click', () => {
-  el.licenseDrawer.classList.toggle('hidden');
-});
-
-el.activateKeyBtn.addEventListener('click', async () => {
-  const key = el.licenseKeyInput.value.trim();
-  if (!key) {
-    setLicenseStatus('Please enter a license key.', false);
-    return;
-  }
-  await activateGumroadKey(key);
-});
-
-el.deactivateKeyBtn.addEventListener('click', async () => {
-  await chrome.storage.local.remove(['isLicensed', 'licenseKey', 'lastCheckedAt']);
-  el.licenseKeyInput.value = '';
-  setProUi(false);
-  setLicenseStatus('License removed from this browser.', true);
-});
 
 async function scanActiveTab() {
   showStatus('Scanning page...', 'Looking for HTML tables, ARIA grids, and repeating lists.');
@@ -312,15 +280,6 @@ async function copyJson() {
   showToast('JSON copied to clipboard!');
 }
 
-// --- Pro Features: Multi-Page Collector & Batch Export ---
-
-function requirePro() {
-  if (isProActive) return true;
-  el.licenseDrawer.classList.remove('hidden');
-  setLicenseStatus('Pro feature — activate your license key to unlock.', false);
-  return false;
-}
-
 async function loadCollectedRows() {
   const data = await chrome.storage.local.get(['collectedRows']);
   collectedRows = Array.isArray(data.collectedRows) ? data.collectedRows : [];
@@ -339,7 +298,6 @@ function updateCollectedUi() {
 }
 
 async function handleAppendPage() {
-  if (!requirePro()) return;
   const rows = getFilteredRows();
   if (rows.length === 0) return;
 
@@ -359,7 +317,6 @@ async function clearCollectedRows() {
 }
 
 function handleBatchExportAll() {
-  if (!requirePro()) return;
   if (detectedTables.length === 0) return;
 
   const combined = [];
@@ -379,96 +336,4 @@ function showToast(msg) {
   showToast._timer = setTimeout(() => {
     el.toast.classList.add('hidden');
   }, 2200);
-}
-
-// --- Gumroad Zero-Backend Licensing ---
-
-async function verifyGumroadLicense(licenseKey, incrementUses) {
-  const res = await fetch('https://api.gumroad.com/v2/licenses/verify', {
-    method: 'POST',
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/x-www-form-urlencoded'
-    },
-    body: new URLSearchParams({
-      product_id: GUMROAD_PRODUCT_ID,
-      license_key: licenseKey,
-      increment_uses_count: incrementUses ? 'true' : 'false'
-    })
-  });
-  return res.json();
-}
-
-function isPurchaseValid(result) {
-  if (!result || !result.success) return false;
-  const purchase = result.purchase || {};
-  if (purchase.refunded || purchase.disputed || purchase.chargebacked) return false;
-  return true;
-}
-
-async function checkStoredLicense() {
-  const data = await chrome.storage.local.get(['isLicensed', 'licenseKey', 'lastCheckedAt']);
-  if (data.isLicensed) {
-    setProUi(true);
-    if (data.licenseKey) el.licenseKeyInput.value = data.licenseKey;
-  }
-  if (!data.licenseKey) return;
-
-  const oneDayMs = 24 * 60 * 60 * 1000;
-  if (data.lastCheckedAt && Date.now() - data.lastCheckedAt < oneDayMs) return;
-
-  try {
-    const result = await verifyGumroadLicense(data.licenseKey, false);
-    const active = isPurchaseValid(result);
-    await chrome.storage.local.set({ isLicensed: active, lastCheckedAt: Date.now() });
-    setProUi(active);
-  } catch {
-    // Preserve cached state offline
-  }
-}
-
-async function activateGumroadKey(licenseKey) {
-  setLicenseStatus('Activating...', true);
-  try {
-    const result = await verifyGumroadLicense(licenseKey, true);
-    if (isPurchaseValid(result)) {
-      await chrome.storage.local.set({
-        isLicensed: true,
-        licenseKey,
-        lastCheckedAt: Date.now()
-      });
-      setProUi(true);
-      setLicenseStatus('Pro license activated!', true);
-    } else {
-      setLicenseStatus(result.message || 'Invalid or refunded license key.', false);
-    }
-  } catch {
-    setLicenseStatus('Network error while activating key.', false);
-  }
-}
-
-function setProUi(isPro) {
-  isProActive = Boolean(isPro);
-  document.querySelectorAll('.mini-pro').forEach((badge) => {
-    badge.classList.toggle('hidden', isProActive);
-  });
-
-  if (isProActive) {
-    el.proBadge.textContent = 'Pro';
-    el.proBadge.classList.remove('badge-free');
-    el.proBadge.classList.add('badge-pro');
-    el.toggleLicenseBtn.textContent = 'Pro Active';
-    el.deactivateKeyBtn.classList.remove('hidden');
-  } else {
-    el.proBadge.textContent = 'Free';
-    el.proBadge.classList.add('badge-free');
-    el.proBadge.classList.remove('badge-pro');
-    el.toggleLicenseBtn.textContent = 'Pro License';
-    el.deactivateKeyBtn.classList.add('hidden');
-  }
-}
-
-function setLicenseStatus(msg, ok) {
-  el.licenseStatus.textContent = msg;
-  el.licenseStatus.style.color = ok ? '#10b981' : '#ef4444';
 }

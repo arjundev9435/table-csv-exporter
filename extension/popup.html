@@ -24,7 +24,7 @@
         </div>
       </div>
       <div class="header-right">
-        <span id="proBadge" class="badge badge-free">Free</span>
+        <span class="badge badge-pro">Free v1.0</span>
       </div>
     </header>
 
@@ -98,19 +98,19 @@
 
     <section id="proToolsSection" class="pro-tools hidden">
       <div class="pro-tools-head">
-        <span class="pro-tools-title">Pro Workflows</span>
+        <span class="pro-tools-title">Multi-Page &amp; Batch Tools</span>
         <span id="collectedCount" class="collected-count">0 collected rows</span>
       </div>
       <div class="pro-tools-row">
         <button id="appendPageBtn" class="btn btn-secondary btn-sm">
-          + Collect Page <span class="mini-pro">PRO</span>
+          + Collect Page
         </button>
-        <button id="exportCollectedBtn" class="btn btn-secondary btn-sm hidden">
+        <button id="exportCollectedBtn" class="btn btn-primary btn-sm hidden">
           Export Collected
         </button>
         <button id="clearCollectedBtn" class="link-btn hidden">Clear</button>
         <button id="batchExportBtn" class="btn btn-secondary btn-sm">
-          Export All Tables <span class="mini-pro">PRO</span>
+          Export All Tables
         </button>
       </div>
     </section>
@@ -118,27 +118,10 @@
     <div id="toast" class="toast hidden"></div>
 
     <footer class="footer">
-      <button id="toggleLicenseBtn" class="link-btn">Pro License</button>
-      <span class="dot">&bull;</span>
       <a href="https://arjundev9435.github.io/table-csv-exporter/" target="_blank" rel="noopener">Website</a>
       <span class="dot">&bull;</span>
       <a href="https://arjundev9435.github.io/table-csv-exporter/privacy.html" target="_blank" rel="noopener">Privacy</a>
     </footer>
-
-    <section id="licenseDrawer" class="license-drawer hidden">
-      <p class="license-info">
-        Unlock Multi-Page Collector &amp; Export All Tables with your Gumroad license key.
-        <a id="buyProLink" href="https://arjundev9435.github.io/table-csv-exporter/#pricing" target="_blank" rel="noopener">Get a Pro Key</a>
-      </p>
-      <div class="license-row">
-        <input id="licenseKeyInput" type="text" placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX" />
-        <button id="activateKeyBtn" class="btn btn-primary btn-sm">Activate</button>
-      </div>
-      <div class="license-footer">
-        <p id="licenseStatus" class="license-status"></p>
-        <button id="deactivateKeyBtn" class="link-btn hidden">Remove key</button>
-      </div>
-    </section>
   </div>
 
   <script src="popup.js"></script>

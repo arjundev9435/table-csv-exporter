@@ -1,4 +1,4 @@
-# Chrome Web Store & Microsoft Edge Add-ons Submission Guide
+# Microsoft Edge Add-ons & Chrome Web Store Submission Guide
 
 Your ready-to-upload zip file is located at:
 `C:\Labs\table-csv-exporter\dist\gridclip-extension-v1.0.0.zip`
@@ -9,8 +9,8 @@ Your ready-to-upload zip file is located at:
 
 - **Name:** `GridClip — Table & Grid to CSV, Markdown`
 - **Short Summary (132 chars max):**
-  `Export any HTML table, CSS Grid, or repeating div list to CSV, Google Sheets, JSON, or Markdown in 1 click. 100% local & private.`
-- **Category:** `Productivity` (or `Workflow & Planning`)
+  `Export any HTML table, CSS Grid, or repeating div list to CSV, Google Sheets, JSON, or Markdown in 1 click. 100% local & free.`
+- **Category:** `Productivity`
 - **Language:** `English`
 - **Homepage URL:** `https://arjundev9435.github.io/table-csv-exporter/`
 - **Privacy Policy URL:** `https://arjundev9435.github.io/table-csv-exporter/privacy.html`
@@ -22,7 +22,7 @@ GridClip turns any web table or modern CSS Grid list into clean, structured data
 
 Old table-to-CSV extensions break on modern React, Notion, and SaaS dashboards built with <div> grids instead of <table> tags. GridClip detects HTML tables (including colspan/rowspan), ARIA grids, and repeating div rows cleanly right inside your browser.
 
-FREE FEATURES (Unlimited, No Account Required):
+FEATURES (100% Free, No Account Required):
 • Detects HTML <table>, ARIA role="grid", and modern CSS Grid / Flexbox lists
 • Live preview table with instant row search/filter
 • Highlights the selected table directly on the webpage
@@ -30,18 +30,16 @@ FREE FEATURES (Unlimited, No Account Required):
 • 1-click Copy for Google Sheets / Excel (TSV)
 • 1-click Copy Markdown (ready for Notion, GitHub, ChatGPT, Claude)
 • 1-click Copy JSON
-
-PRO FEATURES (Optional License Key):
 • Multi-Page Collector: Gather rows across paginated tables into one combined export
 • Batch Export: Export all detected tables on a page at once
 
 100% LOCAL & PRIVATE:
-All scanning and exporting happen locally in your browser. Zero tracking, zero analytics, and zero data sent to external servers.
+All scanning and exporting happen locally in your browser. Zero external network requests, zero tracking, and zero login required.
 ```
 
 ---
 
-## 2. Privacy & Permission Justifications (Required by Chrome Web Store)
+## 2. Privacy & Permission Justifications
 
 - **Single Purpose Description:**
   `Detects tables and repeating grid lists on the user's active tab and exports them locally to CSV, TSV, Markdown, or JSON.`
@@ -50,27 +48,13 @@ All scanning and exporting happen locally in your browser. Zero tracking, zero a
 - **`scripting` justification:**
   `Used to inject the local DOM table-detection script on demand when the user opens the extension popup.`
 - **`storage` justification:**
-  `Used locally on the user's device to store their optional Pro license activation state and multi-page collected rows.`
-- **`host_permissions` (`https://api.gumroad.com/*`) justification:**
-  `Used solely to verify a user's optional Pro license key against Gumroad's license verification API.`
+  `Used locally on the user's device to store multi-page collected rows while the user gathers paginated tables.`
 - **Remote Code:** `No, I am not using remote code.`
 
 ---
 
-## 3. Where to Upload (Step-by-Step)
-
-1. **Microsoft Edge Add-ons ($0 Free):**
-   - Sign in at https://partner.microsoft.com/dashboard/microsoftedge/overview
-   - Upload `C:\Labs\table-csv-exporter\dist\gridclip-extension-v1.0.0.zip` and paste the fields above.
-2. **Chrome Web Store ($5 One-Time Fee):**
-   - Sign in at https://chrome.google.com/webstore/devconsole
-   - Pay the one-time $5 developer registration fee.
-   - Click **New Item** -> upload `C:\Labs\table-csv-exporter\dist\gridclip-extension-v1.0.0.zip`.
-   - Take 2–3 screenshots of the extension popup open on `https://arjundev9435.github.io/table-csv-exporter/` (recommended size: `1280x800`) and upload them.
-   - Submit for review!
-
----
-
-## 4. Gumroad License Setup (Already Wired!)
-- Your Gumroad Product ID (`HQsCxpaaJdd3Jx4LZcWg8w==`) is already configured in `extension/popup.js`.
-- Once you publish your Gumroad product, copy your Gumroad Share URL into `docs/index.html` and `extension/popup.html` (`#buyProLink`).
+## 3. Publish Free on Microsoft Edge Add-ons ($0)
+1. Sign in with your Microsoft account at https://partner.microsoft.com/dashboard/microsoftedge/overview
+2. Click **Create new extension**.
+3. Upload `C:\Labs\table-csv-exporter\dist\gridclip-extension-v1.0.0.zip`.
+4. Paste the listing details and Privacy Policy URL above, add 1–2 screenshots of the popup open on `https://arjundev9435.github.io/table-csv-exporter/`, and click **Publish**.

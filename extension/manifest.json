@@ -2,14 +2,11 @@
   "manifest_version": 3,
   "name": "GridClip — Table & Grid to CSV, Markdown",
   "version": "1.0.0",
-  "description": "Export any HTML table, CSS Grid, or repeating div list to CSV, JSON, or Markdown in 1 click. 100% local and private.",
+  "description": "Export any HTML table, CSS Grid, or repeating div list to CSV, Google Sheets, JSON, or Markdown in 1 click. 100% local & free.",
   "permissions": [
     "activeTab",
     "scripting",
     "storage"
-  ],
-  "host_permissions": [
-    "https://api.gumroad.com/*"
   ],
   "action": {
     "default_popup": "popup.html",
